@@ -22,7 +22,8 @@ charmcraft pack
 juju deploy ./opentelemetry-collector-k8s_ubuntu@24.04-amd64.charm otelcol \
   --resource opentelemetry-collector-image=ubuntu/opentelemetry-collector \
   --queue_size=500 \
-  --extra_alert_labels="environment:dev"
+  --extra_alert_labels="environment:dev" \
+  --loki_extra_labels="app, role, spark_job_id"
 ```
 
 You can "recreate the world" with a dedicated charm action,

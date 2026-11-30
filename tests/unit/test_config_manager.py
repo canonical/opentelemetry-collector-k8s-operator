@@ -10,6 +10,7 @@ import yaml
 from charmlibs.interfaces.otlp import OtlpEndpoint
 
 from src.config_manager import ConfigManager
+from src.constants import DEFAULT_LOKI_LABELS
 
 
 def test_add_prometheus_scrape():
@@ -130,6 +131,42 @@ def test_add_log_forwarding():
     )
     expected_config = dict(sorted(expected_loki_forwarding_cfg.items()))
     assert config == expected_config
+
+
+def test_add_log_forwarding_promotes_default_loki_labels():
+    # GIVEN an empty config
+    config_manager = ConfigManager(
+        unit_name="otelcol/0",
+        global_scrape_interval="",
+        global_scrape_timeout="",
+    )
+    # WHEN log forwarding is configured without extra labels
+    config_manager.add_log_forwarding(
+        endpoints=[{"url": "http://loki/loki/api/v1/push"}],
+        insecure_skip_verify=False,
+    )
+    # THEN only the default labels are promoted to Loki stream labels
+    processor = config_manager.config._config["processors"]["attributes/send-loki-logs"]
+    assert processor["actions"][0]["value"] == ", ".join(DEFAULT_LOKI_LABELS)
+
+
+def test_add_log_forwarding_appends_extra_loki_labels():
+    # GIVEN an empty config
+    config_manager = ConfigManager(
+        unit_name="otelcol/0",
+        global_scrape_interval="",
+        global_scrape_timeout="",
+    )
+    # WHEN log forwarding is configured with extra labels, including a duplicate default
+    config_manager.add_log_forwarding(
+        endpoints=[{"url": "http://loki/loki/api/v1/push"}],
+        insecure_skip_verify=False,
+        extra_labels=["app", "spark_job_id", "pebble_service", "app"],
+    )
+    # THEN the defaults are kept, the extras are appended, and duplicates are dropped
+    processor = config_manager.config._config["processors"]["attributes/send-loki-logs"]
+    promoted = [label.strip() for label in processor["actions"][0]["value"].split(",")]
+    assert promoted == list(DEFAULT_LOKI_LABELS) + ["app", "spark_job_id"]
 
 
 def test_add_traces_forwarding():

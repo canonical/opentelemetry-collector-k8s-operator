@@ -7,7 +7,12 @@ import yaml
 from charmlibs.interfaces.otlp import OtlpEndpoint
 
 from config_builder import Component, ConfigBuilder, Port
-from constants import CUSTOM_COMPONENT_ID, FILE_STORAGE_DIRECTORY, MEMORY_LIMITER_PERCENTAGE
+from constants import (
+    CUSTOM_COMPONENT_ID,
+    DEFAULT_LOKI_LABELS,
+    FILE_STORAGE_DIRECTORY,
+    MEMORY_LIMITER_PERCENTAGE,
+)
 from integrations import ProfilingEndpoint
 
 logger = logging.getLogger(__name__)
@@ -223,7 +228,12 @@ class ConfigManager:
             pipelines=[f"logs/{self._unit_name}"],
         )
 
-    def add_log_forwarding(self, endpoints: List[dict], insecure_skip_verify: bool) -> None:
+    def add_log_forwarding(
+        self,
+        endpoints: List[dict],
+        insecure_skip_verify: bool,
+        extra_labels: Optional[List[str]] = None,
+    ) -> None:
         """Configure log forwarding to one or more Loki endpoints.
 
         This method sets up the Loki exporter to forward logs to the specified
@@ -236,9 +246,21 @@ class ConfigManager:
         Configuring hints (e.g. `loki.attribute.labels`) specifies which attributes should be placed as labels.
         The hints are themselves attributes and will be ignored when exporting to Loki.
 
+        Args:
+            endpoints: Loki push API endpoints to forward logs to.
+            insecure_skip_verify: whether to skip TLS verification for the Loki endpoints.
+            extra_labels: additional log attribute names to promote to Loki stream labels, on top
+                of ``DEFAULT_LOKI_LABELS``. Use this for custom labels a workload sets on its
+                Pebble log targets.
+
         See Also:
             https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/v0.122.0/exporter/lokiexporter
         """
+        labels = list(DEFAULT_LOKI_LABELS)
+        for label in extra_labels or []:
+            if label not in labels:
+                labels.append(label)
+
         for idx, endpoint in enumerate(endpoints):
             self.config.add_component(
                 Component.exporter,
@@ -275,7 +297,7 @@ class ConfigManager:
                         "action": "upsert",
                         "key": "loki.attribute.labels",
                         # These labels are set in `_scrape_configs` of the `v1.loki_push_api` lib
-                        "value": "container, job, filename, juju_application, juju_charm, juju_model, juju_model_uuid, juju_unit, snap_name, path, pebble_service",
+                        "value": ", ".join(labels),
                     },
                 ]
             },
