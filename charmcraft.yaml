@@ -352,6 +352,14 @@ config:
         Comma separated key-value pairs of labels to be added to all alerts.
         This could be useful for differentiating between staging and production environments.
       type: string
+    loki_extra_labels:
+      description: >
+        Comma separated log attribute names to promote to Loki labels, in addition to the charm's
+        defaults (the Juju topology labels and the Pebble log-forwarding labels). Use this to keep
+        custom labels a workload declares on its Pebble log targets queryable in Loki, for example
+        `loki_extra_labels="foo, bar"`. Promoted labels are indexed by Loki, so keep their
+        cardinality bounded.
+      type: string
     global_scrape_timeout:
       description: >
         How long to wait before timing out a scrape from a target.

@@ -390,7 +390,14 @@ class OpenTelemetryCollectorK8sCharm(CharmBase):
         loki_endpoints = integrations.send_loki_logs(self)
         if self._incoming_logs:
             config_manager.add_log_ingestion()
-        config_manager.add_log_forwarding(loki_endpoints, insecure_skip_verify)
+        extra_loki_labels: List[str] = []
+        if custom_labels := cast(str, self.config.get("loki_extra_labels")):
+            extra_loki_labels = [
+                label.strip() for label in custom_labels.split(",") if label.strip()
+            ]
+        config_manager.add_log_forwarding(
+            loki_endpoints, insecure_skip_verify, extra_labels=extra_loki_labels
+        )
 
         # Metrics setup
         config_manager.add_self_scrape(

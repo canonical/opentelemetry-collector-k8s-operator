@@ -34,3 +34,19 @@ REMOTE_WRITE_MULTIPLE_WORKERS_COUNT: Final[int] = 5
 # only counts heap memory, so the rest is headroom for other memory the process needs.
 # Ref: https://github.com/open-telemetry/opentelemetry-collector/tree/main/processor/memorylimiterprocessor
 MEMORY_LIMITER_PERCENTAGE: Final[int] = 80
+# Log attributes promoted to Loki stream labels by default. These cover the Juju topology and the
+# labels the `v1.loki_push_api` log-forwarding layer sets on Pebble log targets. Labels a workload
+# sets on its own log targets are not known here; add them with the `loki_extra_labels` config.
+DEFAULT_LOKI_LABELS: Final[tuple] = (
+    "container",
+    "job",
+    "filename",
+    "juju_application",
+    "juju_charm",
+    "juju_model",
+    "juju_model_uuid",
+    "juju_unit",
+    "snap_name",
+    "path",
+    "pebble_service",
+)
