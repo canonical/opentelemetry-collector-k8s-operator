@@ -24,15 +24,15 @@ def _state(config, otelcol_container) -> State:
 
 
 def test_loki_extra_labels_are_appended_to_the_defaults(ctx, otelcol_container):
-    # GIVEN the loki_extra_labels config set to a comma-separated list
+    # GIVEN the loki_extra_labels config is set to a comma-separated list
     # WHEN any event executes the reconciler
     state_out = ctx.run(
         ctx.on.update_status(),
-        _state({"loki_extra_labels": "app, spark_job_id"}, otelcol_container),
+        _state({"loki_extra_labels": "foo, bar"}, otelcol_container),
     )
     # THEN the defaults are still promoted, with the custom labels appended
     cfg = get_otelcol_file(state_out, ctx, CONFIG_PATH)
-    assert _promoted_labels(cfg) == list(DEFAULT_LOKI_LABELS) + ["app", "spark_job_id"]
+    assert _promoted_labels(cfg) == list(DEFAULT_LOKI_LABELS) + ["foo", "bar"]
 
 
 @pytest.mark.parametrize(
