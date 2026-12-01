@@ -259,6 +259,10 @@ def metrics_rules(metrics_consumer: MetricsEndpointConsumer, charm: CharmBase) -
     return alert_rules
 
 
+def _scrape_job_sort_key(job: Dict[str, Any]) -> Tuple[str, str]:
+    return job.get("job_name", ""), json.dumps(job, sort_keys=True, default=str)
+
+
 def scrape_metrics(charm: CharmBase) -> List:
     """Integrate with other charms via the metrics-endpoint relation endpoint.
 
@@ -272,11 +276,13 @@ def scrape_metrics(charm: CharmBase) -> List:
     Returns:
         A list consisting of all the static scrape configurations
         for each related `MetricsEndpointProvider` that has specified
-        its scrape targets.
+        its scrape targets, sorted by job name. Providers (and the `prometheus_scrape`
+        lib) do not guarantee a stable job order, and any reordering would change the
+        config hash and restart otelcol.
     """
     metrics_consumer = MetricsEndpointConsumer(charm)
     charm.__setattr__("metrics_consumer", metrics_consumer)
-    return metrics_consumer.jobs()
+    return sorted(metrics_consumer.jobs(), key=_scrape_job_sort_key)
 
 
 def stage_metrics_alert_rules(charm: CharmBase) -> None:
