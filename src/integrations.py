@@ -108,6 +108,10 @@ def receive_loki_logs(charm: CharmBase, tls: bool):
         port=Port.loki_http.value,
         scheme="https" if tls else "http",
     )
+    # The library only publishes the endpoint on relation-changed. Publish it on every
+    # reconcile too, so that a relation whose events fired while the workload container wasn't
+    # ready still gets it.
+    loki_provider.update_endpoint()
     charm.__setattr__("loki_provider", loki_provider)
     shutil.copytree(
         charm_root.joinpath(*LOKI_RULES_SRC_PATH.split("/")),
