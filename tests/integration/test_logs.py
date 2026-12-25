@@ -223,9 +223,8 @@ def test_internal_logs_cross_signal_preserved_on_metrics_outage(juju: jubilant.J
     try:
         # THEN the metrics-exporter's logs reach Loki, proving they were not over-dropped.
         #
-        # `loki.format: logfmt` mangles the body text (`Exporting failed` is no longer a contiguous
-        # substring), so we match the scope attributes instead, which logfmt emits verbatim as
-        # `instrumentation_scope_attribute_<key>=<value>`.
+        # `loki.format: json` keeps the body intact, and emits the scope attributes under
+        # `instrumentation_scope.attributes`.
         @RETRY
         def _assert_metrics_exporter_failure_logs_in_loki() -> None:
             result = juju.ssh(
@@ -233,8 +232,9 @@ def test_internal_logs_cross_signal_preserved_on_metrics_outage(juju: jubilant.J
                 command=(
                     "/usr/bin/logcli query --quiet --limit=5 --output=jsonl "
                     '\'{job="otelcol-internal"} '
-                    "|= `otelcol.component.id=prometheusremotewrite` "
-                    "|= `otelcol.signal=metrics`'"
+                    "|= `Exporting failed` "
+                    '|= `"otelcol.component.id":"prometheusremotewrite` '
+                    "|= `\"otelcol.signal\":\"metrics\"`'"
                 ),
                 container="loki",
             )
