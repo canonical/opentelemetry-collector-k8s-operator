@@ -123,7 +123,7 @@ def test_default_internal_logs_self_export_plaintext():
     # AND the full internal log record (body + attributes) is rendered into the Loki line
     assert config._config["service"]["telemetry"]["resource"] == {
         "service.name": "otelcol-internal",
-        "loki.format": "logfmt",
+        "loki.format": "json",
     }
     # AND internal logs are exported over OTLP to the collector's own OTLP receiver
     otlp = logs_telemetry["processors"][0]["batch"]["exporter"]["otlp"]
@@ -144,11 +144,11 @@ def test_internal_logs_full_record_rendered_to_loki():
     )
     config.add_default_config()
     resource = config._config["service"]["telemetry"]["resource"]
-    # THEN `loki.format: logfmt` renders the full record (so in-log context like `target_labels`
+    # THEN `loki.format: json` renders the full record (so in-log context like `target_labels`
     # survives), and no otelcol-own topology labels are injected
     assert resource == {
         "service.name": "otelcol-internal",
-        "loki.format": "logfmt",
+        "loki.format": "json",
     }
 
 
@@ -189,7 +189,7 @@ def test_internal_logs_without_topology_labels_are_unchanged():
     config.add_default_config()
     resource = config._config["service"]["telemetry"]["resource"]
     # THEN no topology labels, no pinned instance id, and no label-promotion hint are injected
-    assert resource == {"service.name": "otelcol-internal", "loki.format": "logfmt"}
+    assert resource == {"service.name": "otelcol-internal", "loki.format": "json"}
 
 
 def test_default_internal_logs_self_export_tls():
